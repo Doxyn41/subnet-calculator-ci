@@ -1,20 +1,45 @@
+import pandas as pd
 from tabulate import tabulate
-from src.subnet_calc import calculate_subnet
+from src.subnet_calc import calculate_subnet, load_history, save_history
 
 
-def run_cli():
-    print("=== IP ADDRESS & SUBNETTING CALCULATOR (CI EDITION) ===")
-    ip_user = input("Masukkan IP Address (Contoh: 192.168.1.1): ").strip()
-    prefix_raw = input("Masukkan Prefix / CIDR (Contoh: 24): ").strip()
+def show_history():
+    records = load_history()
+    if not records:
+        print("\nBelum ada riwayat perhitungan tersimpan.")
+        return
+    df_hist = pd.DataFrame(records)
+    print("\n=== RIWAYAT PERHITUNGAN SUBNET ===")
+    print(tabulate(df_hist, headers="keys", tablefmt="grid", showindex=False))
 
-    try:
-        prefix_user = int(prefix_raw)
-        _, result_df = calculate_subnet(ip_user, prefix_user)
-        print("\n--- HASIL PERHITUNGAN SUBNETTING ---")
-        print(tabulate(result_df, headers="keys", tablefmt="fancy_grid", showindex=False))
-    except Exception as e:
-        print(f"[ERROR] {e}")
+
+def main():
+    while True:
+        print("\n=== IPv4 Subnet Calculator ===")
+        print("1. Hitung Subnet Baru")
+        print("2. Lihat Riwayat Perhitungan")
+        print("3. Keluar")
+        choice = input("Pilih menu (1/2/3): ").strip()
+
+        if choice == "1":
+            ip_str = input("Masukkan IPv4 Address (contoh: 192.168.1.10): ").strip()
+            try:
+                prefix = int(input("Masukkan Prefix (0-32, contoh: 24): ").strip())
+                _, df = calculate_subnet(ip_str, prefix)
+                print()
+                print(tabulate(df, headers="keys", tablefmt="grid", showindex=False))
+                save_history(ip_str, prefix, df)
+                print("Hasil perhitungan disimpan ke history.json.")
+            except ValueError as e:
+                print(f"Input tidak valid: {e}")
+        elif choice == "2":
+            show_history()
+        elif choice == "3":
+            print("Selesai.")
+            break
+        else:
+            print("Pilihan tidak valid.")
 
 
 if __name__ == "__main__":
-    run_cli()
+    main()

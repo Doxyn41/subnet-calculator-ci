@@ -1,4 +1,3 @@
-import pandas as pd
 from tabulate import tabulate
 from src.subnet_calc import calculate_subnet, load_history, save_history
 
@@ -8,9 +7,18 @@ def show_history():
     if not records:
         print("\nBelum ada riwayat perhitungan tersimpan.")
         return
-    df_hist = pd.DataFrame(records)
+
     print("\n=== RIWAYAT PERHITUNGAN SUBNET ===")
-    print(tabulate(df_hist, headers="keys", tablefmt="grid", showindex=False))
+    for item in records:
+        if not isinstance(item, dict):
+            continue
+        ts = item.get("timestamp", "-")
+        rows = item.get("results") or []
+        print(f"\nWaktu: {ts}")
+        if rows:
+            print(tabulate(rows, headers="keys", tablefmt="grid", showindex=False))
+        else:
+            print("Data riwayat kosong.")
 
 
 def main():

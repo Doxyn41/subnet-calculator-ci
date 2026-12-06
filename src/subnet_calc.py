@@ -11,7 +11,6 @@ def calculate_subnet(ip_str: str, prefix: int):
     if not (0 <= prefix <= 32):
         raise ValueError("Prefix harus berada di rentang 0 sampai 32.")
 
-    # Validasi IP dan konstruksi network
     ipaddress.IPv4Address(ip_str)
     network = ipaddress.IPv4Network(f"{ip_str}/{prefix}", strict=False)
 
@@ -49,8 +48,14 @@ def calculate_subnet(ip_str: str, prefix: int):
 def load_history(history_path: Path = DEFAULT_HISTORY_FILE) -> list[dict]:
     if not history_path.exists():
         return []
-    with open(history_path, "r", encoding="utf-8") as f:
-        return json.load(f)
+    content = history_path.read_text(encoding="utf-8").strip()
+    if not content:
+        return []
+    try:
+        data = json.loads(content)
+        return data if isinstance(data, list) else []
+    except json.JSONDecodeError:
+        return []
 
 
 def save_history(
@@ -60,14 +65,9 @@ def save_history(
     history_path: Path = DEFAULT_HISTORY_FILE,
 ) -> dict:
     records = load_history(history_path)
-    result_map = dict(zip(df["Parameter"], df["Nilai"]))
     entry = {
         "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        "input": f"{ip_str}/{prefix}",
-        "network_address": result_map["Network Address"],
-        "broadcast_address": result_map["Broadcast Address"],
-        "subnet_mask": result_map["Subnet Mask"],
-        "usable_hosts": int(result_map["Usable Hosts"]),
+        "results": df.to_dict(orient="records"),
     }
     records.append(entry)
     with open(history_path, "w", encoding="utf-8") as f:

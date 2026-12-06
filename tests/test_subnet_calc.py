@@ -36,6 +36,15 @@ def test_save_and_load_history(tmp_path):
 
     records = load_history(history_path=history_file)
     assert len(records) == 1
-    assert records[0]["input"] == "192.168.10.1/24"
-    assert records[0]["network_address"] == "192.168.10.0"
-    assert records[0]["usable_hosts"] == 254
+    assert "timestamp" in records[0]
+
+    result_map = {item["Parameter"]: item["Nilai"] for item in records[0]["results"]}
+    assert result_map["Input IP / Prefix"] == "192.168.10.1/24"
+    assert result_map["Network Address"] == "192.168.10.0"
+    assert result_map["Usable Hosts"] == "254"
+
+
+def test_load_empty_history_file(tmp_path):
+    history_file = tmp_path / "empty_history.json"
+    history_file.write_text("", encoding="utf-8")
+    assert load_history(history_path=history_file) == []

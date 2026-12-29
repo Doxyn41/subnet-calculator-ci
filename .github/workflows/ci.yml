@@ -50,8 +50,7 @@ jobs:
 
   deploy:
     needs: testing
-    # Opsional: cegah deploy saat PR, hanya saat push ke main (atau manual dispatch)
-    if: github.event_name != 'pull_request'
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -67,18 +66,22 @@ jobs:
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.SERVER_HOST }}
-          username: root
+          username: diaz
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           source: subnetcalc-web.tar.gz
           target: /var/www/diaz.lumino.id
-      - name: Extract on Server
+      - name: Extract, Install & Restart on Server
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.SERVER_HOST }}
-          username: root
+          username: diaz
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
             set -e
-            mkdir -p /var/www/diaz.lumino.id
-            tar -xzf /var/www/diaz.lumino.id/subnetcalc-web.tar.gz -C /var/www/diaz.lumino.id
-            rm -f /var/www/diaz.lumino.id/subnetcalc-web.tar.gz
+            cd /var/www/diaz.lumino.id
+            tar -xzf subnetcalc-web.tar.gz -C /var/www/diaz.lumino.id
+            rm -f subnetcalc-web.tar.gz
+            [ -d .venv ] || python3 -m venv .venv
+            .venv/bin/pip install --upgrade pip -q
+            .venv/bin/pip install -r requirements.txt -q
+            sudo systemctl restart diaz-app.service

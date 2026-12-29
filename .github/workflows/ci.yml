@@ -1,33 +1,65 @@
-name: Python CI
+name: Python CI/CD
 
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
-  build-and-test:
+  checkout:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v4
 
+  build:
+    needs: checkout
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
       - name: Setup Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-
       - name: Install Dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-
       - name: Build / Check Application
-        run: |
-          python -m compileall src tests
+        run: python -m compileall src tests api.py
 
-      - name: Run Testing
+  testing:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Dependencies
         run: |
-          python -m pytest tests/ -v
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run Testing
+        run: python -m pytest tests/ -v
+
+  deploy:
+    needs: testing
+    # Opsional: cegah deploy saat PR, hanya saat push ke main (atau manual dispatch)
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+      - name: Package Web App Bundle
+        run: tar -czf subnetcalc-web.tar.gz api.py templates requirements.txt src
+      - name: Upload Deployment Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: subnetcalc-web-release
+          path: subnetcalc-web.tar.gz

@@ -55,28 +55,28 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+
       - name: Package Web App Bundle
         run: tar -czf subnetcalc-web.tar.gz api.py templates requirements.txt src
+
       - name: Upload Deployment Artifact
         uses: actions/upload-artifact@v4
         with:
           name: subnetcalc-web-release
           path: subnetcalc-web.tar.gz
-      - name: Deploy to Server
-        uses: appleboy/scp-action@v0.1.7
+
+      - name: Setup SSH Key
+        uses: webfactory/ssh-agent@v0.9.0
         with:
-          host: ${{ secrets.SERVER_HOST }}
-          username: diaz
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          source: subnetcalc-web.tar.gz
-          target: /var/www/diaz.lumino.id
-      - name: Extract, Install & Restart on Server
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.SERVER_HOST }}
-          username: diaz
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          script: |
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: Deploy, Install & Restart on Server
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_PORT: ${{ secrets.SERVER_PORT || 20500 }}
+        run: |
+          scp -o StrictHostKeyChecking=no -P "$SERVER_PORT" subnetcalc-web.tar.gz diaz@"$SERVER_HOST":/var/www/diaz.lumino.id/subnetcalc-web.tar.gz
+          ssh -o StrictHostKeyChecking=no -p "$SERVER_PORT" diaz@"$SERVER_HOST" << 'EOF'
             set -e
             cd /var/www/diaz.lumino.id
             tar -xzf subnetcalc-web.tar.gz -C /var/www/diaz.lumino.id
@@ -85,3 +85,4 @@ jobs:
             .venv/bin/pip install --upgrade pip -q
             .venv/bin/pip install -r requirements.txt -q
             sudo systemctl restart diaz-app.service
+          EOF

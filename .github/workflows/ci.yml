@@ -69,9 +69,9 @@ jobs:
       - name: Copy Bundle to Server
         uses: appleboy/scp-action@v0.1.7
         with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.DEPLOY_USER || 'root' }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: ${{ secrets.DEPLOY_PORT || 22 }}
           source: subnetcalc-web.tar.gz
           target: /tmp/subnetcalc-deploy
@@ -79,15 +79,15 @@ jobs:
       - name: Extract and Restart Service on Server
         uses: appleboy/ssh-action@v1.0.3
         with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.DEPLOY_USER || 'root' }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: ${{ secrets.DEPLOY_PORT || 22 }}
           script: |
             set -e
             mkdir -p /var/www/diaz.lumino.id
             tar -xzf /tmp/subnetcalc-deploy/subnetcalc-web.tar.gz -C /var/www/diaz.lumino.id
             rm -rf /tmp/subnetcalc-deploy
-      
-             /var/www/diaz.lumino.id/.venv/bin/pip install -r /var/www/diaz.lumino.id/requirements.txt
-             sudo systemctl restart subnetcalc-api
+            # Sesuaikan jika temanmu pakai user/venv/service berbeda:
+            # /var/www/diaz.lumino.id/.venv/bin/pip install -r /var/www/diaz.lumino.id/requirements.txt
+            # sudo systemctl restart subnetcalc-api

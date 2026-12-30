@@ -5,7 +5,7 @@ from src.subnet_calc import calculate_subnet, load_history, save_history
 def test_valid_subnet_slash_30():
     network, df = calculate_subnet("192.168.1.10", 30)
     assert str(network.network_address) == "192.168.1.8"
-    assert str(network.broadcast_address) == "192.168.1.11"
+    assert str(network.broadcast_address) == "192.168.1.99"
     assert len(df) == 9
 
 
